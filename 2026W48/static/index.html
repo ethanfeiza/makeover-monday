@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himalayan Mountaineering</title>
+<link rel="stylesheet" href="tip.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <header id="hdr">
+    <h1 id="title"><span id="tA">Oxygen triples your </span><span class="c-sum">summit</span><span id="tB"> odds, but the peak sets your </span><span class="c-die">risk</span><span>.</span></h1>
+    <p id="sub"></p>
+  </header>
+  <div id="filters">
+    <label class="fbox"><span>Climbers</span><select id="selH" aria-label="Climbers filter"><option value="all">All</option><option value="0">Clients</option><option value="1">Hired Staff</option></select></label>
+    <label class="fbox"><span>Oxygen</span><select id="selO" aria-label="Oxygen filter"><option value="all">All</option><option value="1">Used Bottled O2</option><option value="0">No Bottled O2</option></select></label>
+  </div>
+  <div id="bans"></div>
+  <section id="lin" class="panel"><svg id="linSvg" width="470" height="144"></svg></section>
+  <section id="sky" class="panel"><svg id="skySvg" width="968" height="362"></svg></section>
+  <footer id="foot">VIZ BY: ETHAN FEIZA | DATA: THE HIMALAYAN DATABASE | #MAKEOVERMONDAY</footer>
+  <div id="msg" hidden>Could not load data</div>
+  <div id="sr" class="sr"></div>
+  <svg id="snow" width="1000" height="617" aria-hidden="true"></svg>
+</div>
+<div id="tip" role="tooltip"></div>
+<script src="tip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
