@@ -344,39 +344,97 @@ function renderMap() {
   var pts = OUTLINE.map(function (c) { return albers(c[0], c[1]); });
   var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
   var minx = Math.min.apply(null, xs), maxx = Math.max.apply(null, xs), miny = Math.min.apply(null, ys), maxy = Math.max.apply(null, ys);
-  var s = Math.min((W - 2 * pad) / (maxx - minx), (H - 40 - pad) / (maxy - miny));
-  var ox = (W - s * (maxx - minx)) / 2 - s * minx, oy = 40 + Math.max(0, (H - 40 - s * (maxy - miny)) / 2) - s * miny;
+  var s = Math.min((W - 2 * pad) / (maxx - minx), (H - 40 - pad) / (maxy - miny)) * 1.01; // outline ~6.5% smaller than v16 (glyph sizes unchanged)
+  var hr = host.getBoundingClientRect(), lr = $('legend').getBoundingClientRect();
+  var areaTop = Math.max(0, lr.bottom - hr.top) + 6, areaBot = H - 4; // blank space under the title/legend row
+  var ox = (W - s * (maxx - minx)) / 2 - s * minx, oy = areaTop + 14 - s * miny;
+  svg.style.overflow = 'visible';
+  var mg = el('g', {}, svg);
   var P = function (lon, lat) { var q = albers(lon, lat); return [ox + s * q[0], oy + s * q[1]]; };
-  el('path', { class: 'land', d: pts.map(function (q, i) { return (i ? 'L' : 'M') + (ox + s * q[0]).toFixed(1) + ',' + (oy + s * q[1]).toFixed(1); }).join('') + 'Z', 'stroke-linejoin': 'round' }, svg);
-  // choose airports: most est. flights first, min pixel distance
-  var MIND = 32, kept = [];
-  D.airports.slice().sort(function (a, b) { return (b.flights * b.nDays) - (a.flights * a.nDays); }).forEach(function (a) {
-    if (kept.length >= 22) return;
-    var p = P(a.lon, a.lat);
-    if (p[0] < 11 || p[0] > W - 58 || p[1] < 16 || p[1] > H - 16) return;
-    var box = function (q) { return { x0: q[0] - 16, x1: q[0] + 42, y0: q[1] - 14, y1: q[1] + 14 }; }; // glyph + IATA label
-    var b = box(p), ok = kept.every(function (k) {
-      var kb = box(k.p);
-      if (!(b.x1 < kb.x0 || kb.x1 < b.x0 || b.y1 < kb.y0 || kb.y1 < b.y0)) return false;
-      return Math.hypot(k.p[0] - p[0], k.p[1] - p[1]) >= MIND;
-    });
-    if (ok) kept.push({ a: a, p: p });
+  el('path', { class: 'land', d: pts.map(function (q, i) { return (i ? 'L' : 'M') + (ox + s * q[0]).toFixed(1) + ',' + (oy + s * q[1]).toFixed(1); }).join('') + 'Z', 'stroke-linejoin': 'round' }, mg);
+  // glyph geometry (about 18% smaller than v16b) and label placement
+  var RO = 11.5, RI = 6.5, GAP = 4, RR = RO + 1;       // RR: outer edge incl. half the track stroke
+  var MIND = 2 * RR + GAP;                              // >= 4px clear between any two circles
+  var meas = {};
+  function textW(txt, cls) { // measured width of a label in the map's font
+    var key = cls + txt; if (meas[key]) return meas[key];
+    var t = el('text', { class: 'code', visibility: 'hidden' }, svg, txt); var w = t.getBBox().width; svg.removeChild(t); return (meas[key] = w);
+  }
+  function labelW(k) { return textW(k.a.code, 'x'); }
+  function rectFor(k, side, w) { // label rect in map coords for a side of the circle
+    var px = k.p[0], py = k.p[1], hgt = 10, m = 3;
+    if (side === 'right') return { x0: px + RR + m, x1: px + RR + m + w, y0: py - hgt / 2, y1: py + hgt / 2, anchor: 'start', x: px + RR + m, y: py + 3 };
+    if (side === 'left') return { x0: px - RR - m - w, x1: px - RR - m, y0: py - hgt / 2, y1: py + hgt / 2, anchor: 'end', x: px - RR - m, y: py + 3 };
+    if (side === 'below') return { x0: px - w / 2, x1: px + w / 2, y0: py + RR + m, y1: py + RR + m + hgt, anchor: 'middle', x: px, y: py + RR + m + 8 };
+    return { x0: px - w / 2, x1: px + w / 2, y0: py - RR - m - hgt, y1: py - RR - m, anchor: 'middle', x: px, y: py - RR - m - 2 };
+  }
+  var hitsCircle = function (r, c) { // rect vs circle (radius RR + 2 margin)
+    var cx = Math.max(r.x0, Math.min(c[0], r.x1)), cy = Math.max(r.y0, Math.min(c[1], r.y1));
+    return Math.hypot(c[0] - cx, c[1] - cy) < RR + 2;
+  };
+  var hitsRect = function (r, q) { return !(r.x1 + 2 < q.x0 || q.x1 + 2 < r.x0 || r.y1 + 2 < q.y0 || q.y1 + 2 < r.y0); };
+  function layout(list) { // greedy: for each airport the free side with most room (first valid of the ordered sides); null if any fails
+    var placed = [];
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i], w = labelW(k), ok = null;
+      var sides = ['right', 'left', 'below', 'above'];
+      for (var j = 0; j < sides.length && !ok; j++) {
+        var r = rectFor(k, sides[j], w);
+        if (r.x0 < 0 || r.x1 > W) continue;
+        if (list.some(function (o) { return hitsCircle(r, o.p); })) continue;
+        if (placed.some(function (q) { return hitsRect(r, q); })) continue;
+        ok = r;
+      }
+      if (!ok) return null;
+      placed.push(ok);
+    }
+    return placed;
+  }
+  // choose airports: candidates by estimated flights, but each step takes the valid candidate with the best mix of flights and
+  // geographic coverage (distance to the nearest airport already shown), so empty regions fill before one region gets crowded
+  var SHOW = ['ORD', 'ATL', 'LAX', 'DEN', 'JFK', 'SEA', 'MIA', 'IAH', 'PHX', 'SMF', 'MSY', 'MSP', 'MEM', 'CVG', 'SLC']; // curated: hubs, extremes, regional spread
+  var cand = D.airports.filter(function (a) { return SHOW.indexOf(a.code) >= 0; }).map(function (a) { return { a: a, p: P(a.lon, a.lat), w: a.flights * a.nDays }; }).filter(function (c) {
+    return c.p[0] >= RR + 2 && c.p[0] <= W - RR - 2 && c.p[1] >= areaTop + RR + 4 && c.p[1] <= H - RR - 4;
   });
-  renderMap.count = kept.length;
-  var RO = 14, RI = 7.9;
-  var top3 = kept.filter(function (k) { return k.p[0] < W - 85 && !kept.some(function (o) { return o !== k && o.p[0] > k.p[0] && o.p[0] - k.p[0] < 66 && Math.abs(o.p[1] - k.p[1]) < 22; }); }).sort(function (a, b) { return b.a.pctDelayed - a.a.pctDelayed; }).slice(0, 5).map(function (k) { return k.a.code; });
-  svg.setAttribute('aria-label', 'Map of US mainland airports, grey arc = share delayed, red arc = share cancelled: ' + kept.map(function (k) {
+  var wmax = Math.max.apply(null, cand.map(function (c) { return c.w; })), kept = [];
+  while (kept.length < 40) {
+    var best = null;
+    cand.forEach(function (c) {
+      if (kept.indexOf(c) >= 0) return;
+      var md = 1e9;
+      for (var i = 0; i < kept.length; i++) md = Math.min(md, Math.hypot(kept[i].p[0] - c.p[0], kept[i].p[1] - c.p[1]));
+      if (md < MIND) return;
+      var score = .5 * Math.sqrt(c.w / wmax) + .5 * Math.min(1, md / 70);
+      if (best && score <= best.score) return;
+      if (!layout(kept.concat([c]))) return;
+      best = { c: c, score: score };
+    });
+    if (!best) break;
+    kept.push(best.c);
+  }
+  var place = layout(kept);
+  renderMap.count = kept.length; renderMap.codes = kept.map(function (k) { return k.a.code; });
+  svg.setAttribute('aria-label', 'Map of US mainland airports, grey arc = share delayed, red arc = share cancelled. ' + kept.map(function (k) {
     return k.a.code + ' ' + pct(k.a.pctDelayed) + ' delayed ' + pct(k.a.pctCancelled) + ' cancelled'; }).join('; '));
-  kept.forEach(function (k) {
-    var a = k.a, g = el('g', { class: 'ap', transform: 'translate(' + k.p[0].toFixed(1) + ',' + k.p[1].toFixed(1) + ')', 'data-tip': 'ap:' + a.code, 'data-code': a.code }, svg);
+  kept.forEach(function (k, i) {
+    var a = k.a, r = place[i], g = el('g', { class: 'ap', transform: 'translate(' + k.p[0].toFixed(1) + ',' + k.p[1].toFixed(1) + ')', 'data-tip': 'ap:' + a.code, 'data-code': a.code }, mg);
     var gl = el('g', { class: 'gl' }, g);
     ring(gl, RO, a.pctDelayed, 'd'); ring(gl, RI, a.pctCancelled, 'c');
-    el('line', { class: 'tick', x1: 0, x2: 0, y1: -RO - 2.5, y2: -RI + 2 }, gl);
-    el('circle', { class: 'hit', r: RO + 5 }, g);
-    var flip = false;
-    var tc = el('text', { class: 'code', x: flip ? -(RO + 6) : RO + 6, y: 3, 'text-anchor': flip ? 'end' : 'start' }, g, a.code);
-    if (top3.indexOf(a.code) >= 0) el('tspan', { class: 'val', dx: 4 }, tc, pct(a.pctDelayed));
+    el('line', { class: 'tick', x1: 0, x2: 0, y1: -RO - 2, y2: -RI + 1.5 }, gl);
+    el('circle', { class: 'hit', r: RO + 3 }, g);
+    var tc = el('text', { class: 'code', x: (r.x - k.p[0]).toFixed(1), y: (r.y - k.p[1]).toFixed(1), 'text-anchor': r.anchor }, g, a.code);
   });
+  // centre outline + glyphs + labels in the blank area (equal side margins, balanced top/bottom)
+  var u = { x0: ox + s * minx, x1: ox + s * maxx, y0: oy + s * miny, y1: oy + s * maxy };
+  Array.prototype.forEach.call(mg.querySelectorAll('g.ap'), function (g) {
+    var m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(g.getAttribute('transform')), px = +m[1], py = +m[2];
+    var tb = g.querySelector('text').getBBox();
+    u.x0 = Math.min(u.x0, px - RO, px + tb.x); u.x1 = Math.max(u.x1, px + RO, px + tb.x + tb.width);
+    u.y0 = Math.min(u.y0, py - RO); u.y1 = Math.max(u.y1, py + RO);
+  });
+  var ddx = W / 2 - (u.x0 + u.x1) / 2, ddy = (areaTop + areaBot) / 2 - (u.y0 + u.y1) / 2;
+  mg.setAttribute('transform', 'translate(' + ddx.toFixed(1) + ',' + ddy.toFixed(1) + ')');
+  renderMap.box = { cx: W / 2, cy: (areaTop + areaBot) / 2, w: u.x1 - u.x0, h: u.y1 - u.y0 };
 }
 function ring(g, r, p, cls) {
   el('circle', { class: 'track ' + cls, r: r }, g);
@@ -384,7 +442,7 @@ function ring(g, r, p, cls) {
   if (p >= 0.999) el('circle', { class: 'arc ' + cls, r: r }, g);
   else if (p > 0.0004) el('path', { class: 'arc ' + cls, d: 'M0,' + (-r) + 'A' + r + ',' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + (r * Math.sin(a)).toFixed(2) + ',' + (-r * Math.cos(a)).toFixed(2) }, g);
   var ex = r * Math.sin(a), ey = -r * Math.cos(a);
-  el('circle', { class: 'dot ' + cls, cx: ex.toFixed(2), cy: ey.toFixed(2), r: cls === 'c' ? 2.7 : 2.1 }, g);
+  el('circle', { class: 'dot ' + cls, cx: ex.toFixed(2), cy: ey.toFixed(2), r: cls === 'c' ? 1.4 : 1.7 }, g);
 }
 // legend (static)
 (function () {
@@ -394,7 +452,7 @@ function ring(g, r, p, cls) {
     var r = t[0], a = t[1] * 2 * Math.PI;
     el('circle', { r: r, class: 'track ' + t[2], fill: 'none', 'stroke-width': 2.4 }, svg);
     el('path', { d: 'M0,' + (-r) + 'A' + r + ',' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ' 1 ' + (r * Math.sin(a)) + ',' + (-r * Math.cos(a)), class: 'arc ' + t[2] }, svg);
-    el('circle', { cx: r * Math.sin(a), cy: -r * Math.cos(a), r: 2.1, class: 'dot ' + t[2] }, svg);
+    el('circle', { cx: r * Math.sin(a), cy: -r * Math.cos(a), r: t[2] === 'c' ? 1.4 : 2.1, class: 'dot ' + t[2] }, svg);
   });
   el('line', { x1: 0, x2: 0, y1: -14.5, y2: -4, class: 'tick' }, svg);
   var d = h('div', '', lg);

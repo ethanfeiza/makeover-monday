@@ -81,12 +81,12 @@ text{font-family:var(--font)}
 /* map */
 .land{fill:var(--land);stroke:var(--land-edge);stroke-width:1}
 .ap .track.d{stroke:var(--delay-track)} .ap .track.c{stroke:var(--canc-track)}
-.ap .track{fill:none;stroke-width:2}
-.ap .arc{fill:none;stroke-width:2;stroke-linecap:butt}
+.ap .track{fill:none;stroke-width:1.7}
+.ap .arc{fill:none;stroke-width:1.7;stroke-linecap:butt}
 .ap .arc.d{stroke:var(--delay)} .ap .arc.c{stroke:var(--canc)}
 .ap .dot.d{fill:var(--delay);filter:drop-shadow(0 0 2.5px var(--delay))} .ap .dot.c{fill:var(--canc);filter:drop-shadow(0 0 2.5px var(--canc))}
 .ap .tick{stroke:rgba(255,240,215,.45);stroke-width:.8}
-.ap .code{font-size:10px;font-weight:700;fill:#D8CCBB;letter-spacing:.4px}
+.ap .code{font-size:8px;font-weight:700;fill:#D8CCBB;letter-spacing:.4px}
 .ap .hit{fill:transparent;cursor:default}
 .ap g.gl{transition:transform 140ms ease;transform-box:fill-box;transform-origin:center}
 .ap:hover g.gl{transform:scale(1.35)}
@@ -115,5 +115,5 @@ text{font-family:var(--font)}
 .lvlr{font-size:10px;font-weight:400;fill:var(--ink2)}
 h2,.sp .ttl{color:var(--ink)}
 .canvas-pour{position:absolute;left:0;top:0;pointer-events:none}
-.ap .arc.c,.ap .track.c{stroke-width:2.7}
-.ap .val{font-size:10px;font-weight:700;fill:var(--delay)}
+.ap .arc.c,.ap .track.c{stroke-width:2.3}
+.ap .vd{fill:var(--delay)} .ap .vc{fill:var(--canc)}
