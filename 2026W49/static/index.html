@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>United States Flight Mania</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tip.css">
+<link rel="stylesheet" href="style.css?v=15">
+</head>
+<body>
+<div id="app">
+  <div id="head"><h1 id="title">United States Flight Mania</h1><p id="subtitle"></p></div>
+  <div id="spark">
+    <section class="panel sp" id="sp-canc"></section>
+    <section class="panel sp" id="sp-delays"></section>
+    <section class="panel" id="p-bub">
+      <header><h2>Delays by Airline</h2></header>
+      <div id="bub-chart" role="group" aria-label="Delayed flights by airline"></div>
+    </section>
+  </div>
+  <div id="main">
+    <section class="panel" id="p-bars">
+      <header><h2>Cancellations by Airline</h2></header>
+      <p class="sub">% of US departures cancelled across 4-day outage</p>
+      <div class="chart" id="bar-chart"></div>
+    </section>
+    <section class="panel" id="p-map">
+      <header><h2>Departure Airports</h2></header>
+      <div class="chart" id="map-chart"></div>
+      <div id="legend"></div>
+    </section>
+    <section class="panel" id="p-hg">
+      <header><h2 id="hg-title"><span id="hg-name"></span> Delays</h2>
+        <select id="hg-select" aria-label="Choose airline"></select></header>
+      <p class="sub">% of US departures delayed across 4-day outage</p>
+      <div class="chart" id="hg-chart"></div>
+    </section>
+  </div>
+  <footer id="foot">VIZ BY: ETHAN FEIZA | DATA: FLIGHTAWARE | #MAKEOVERMONDAY</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script src="tip.js"></script>
+<script src="app.js?v=15"></script>
+</body>
+</html>
