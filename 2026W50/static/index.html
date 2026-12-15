@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2015's X-iest New Year's Resolution Tweets</title>
+<link rel="stylesheet" href="tip.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <svg id="map" role="img" width="1000" height="617" viewBox="0 0 1000 617"></svg>
+  <h1 id="title">2015's <span class="pillwrap"><button id="pill" class="pill" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Category: Funniest. Change category"><span id="pillTxt">Funniest</span><svg width="10" height="6" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span> New Year's Resolution Tweets</h1>
+  <div id="sub">Click the title dropdown filter to change the tweet category, hover the map for details, or click a state to read its tweets.<br>US tweets from Dec 2014 - Jan 2015. Popularity gauged by retweets (RTs).</div>
+  <ul id="menu" role="listbox" aria-label="Category" hidden></ul>
+  <div id="phoneLabel">Top 5 <span id="plWord">Funniest</span> tweets</div>
+  <div id="phoneWrap">
+    <div class="btn bl1"></div><div class="btn bl2"></div><div class="btn bl3"></div><div class="btn br1"></div>
+    <div id="phone"><div id="screen">
+      <div id="status"><span class="t">9:41</span><span class="ic" id="statusIcons"></span></div>
+      <div id="island"><i></i></div>
+      <div id="appHead"><span id="back"></span><div class="ttl"><b id="scopeName">All states</b><small>Top tweets</small></div><button id="allUS" type="button">All US</button><u></u></div>
+      <div id="feed" role="feed" tabindex="0"></div>
+      <div id="homefade"></div><div id="home"></div>
+      <div id="glass"></div>
+    </div></div>
+    <div id="contact"></div>
+  </div>
+  <footer class="foot">VIZ BY: ETHAN FEIZA | DATA: KAGGLE | #MAKEOVERMONDAY</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script src="tip.js"></script>
+<script src="us_states.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
